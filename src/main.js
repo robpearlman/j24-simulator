@@ -112,7 +112,7 @@ function start(course) {
   menu.hide();
   review.hide();
   hudRoot.classList.remove('covered');
-  if (course) hud.toast(`Sail to ${course.marks[0].name}, under the beam of light. Marks are rounded in order.`);
+  if (course) hud.toast('Cross the start line between the committee boat and the pin: the clock starts there. Then leave every mark to port.');
   expose();
 }
 
@@ -151,9 +151,15 @@ function handle(events) {
   for (const event of events) {
     if (event.type === 'mistake') {
       hud.toast(event.text, 'bad');
+    } else if (event.type === 'start') {
+      hud.toast(`You are across the line and the clock is running. Head for the ${event.next.name}.`, 'good');
     } else if (event.type === 'mark') {
-      const next = session.nextMark();
-      hud.toast(`${event.mark.name} rounded. Next: ${next.name}.`, 'good');
+      const onward = event.next.type === 'finish' ? 'the finish line' : `the ${event.next.name}`;
+      hud.toast(`${event.target.name} rounded. Now for ${onward}.`, 'good');
+    } else if (event.type === 'hint') {
+      hud.toast(event.text, 'bad');
+    } else if (event.type === 'approach') {
+      hud.toast(event.text, 'advice');
     } else if (event.type === 'manoeuvre-complete') {
       if (!event.manoeuvre.mistakes.length) hud.toast(`Clean ${event.manoeuvre.type}.`, 'good');
     } else if (event.type === 'quiz') {
@@ -214,9 +220,13 @@ function frame(now) {
   const m = session.manoeuvre;
   const inHand = m && !m.complete && !m.cancelled;
   const nextStep = inHand && settings.steps === 'guided' ? m.nextStep() : null;
-  const mark = session.nextMark();
+  const target = session.target();
 
-  marks.update(time, session.finished ? Infinity : session.markIndex, world.camera);
+  marks.update(time, {
+    target,
+    targetIndex: session.targetIndex,
+    showArrow: settings.roundingAdvice !== 'hidden',
+  }, world.camera);
   aids.update({
     boat,
     wind,
@@ -234,10 +244,11 @@ function frame(now) {
       trimMarkers: settings.trimMarkers,
       windDirection: !settings.variableWind,
       tip: nextStep ? `Next: ${nextStep.label}` : null,
-      mark,
-      distance: session.distanceToMark(),
+      target,
+      targetNote: session.targetNote(),
+      distance: session.distanceToTarget(),
     }, dt);
-    windPanel.update(boat, mark ? wrap180(bearingTo(boat, mark) - boat.heading) : null);
+    windPanel.update(boat, target ? wrap180(bearingTo(boat, target) - boat.heading) : null);
     stepsPanel.update(session, running ? dt : 0);
     courseMap.update(session);
   }

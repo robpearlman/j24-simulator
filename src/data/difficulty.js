@@ -2,12 +2,14 @@
  * Difficulty is a set of independent switches (design section 4).
  * steps: 'guided' (shown, next step highlighted on the boat) | 'checklist' | 'hidden'.
  * labels: 'on' | 'quiz-hidden' | 'off' (tack and point-of-sail names).
+ * roundingAdvice: the turn each mark calls for is 'shown' | asked as a 'quiz' | 'hidden'.
  */
 export const DIFFICULTY = {
   easy: {
     level: 'easy',
     name: 'Easy',
     steps: 'guided',
+    roundingAdvice: 'shown',
     forgiving: true,
     labels: 'on',
     variableWind: false,
@@ -22,6 +24,7 @@ export const DIFFICULTY = {
     level: 'medium',
     name: 'Medium',
     steps: 'checklist',
+    roundingAdvice: 'quiz',
     forgiving: false,
     labels: 'quiz-hidden',
     variableWind: false,
@@ -36,6 +39,7 @@ export const DIFFICULTY = {
     level: 'hard',
     name: 'Hard',
     steps: 'hidden',
+    roundingAdvice: 'hidden',
     forgiving: false,
     labels: 'off',
     variableWind: true,

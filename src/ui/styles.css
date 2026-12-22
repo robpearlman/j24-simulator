@@ -203,7 +203,9 @@ h1, h2, h3 { margin: 0; font-weight: 650; }
 }
 .toast.good { background: rgba(95, 220, 124, 0.22); }
 .toast.bad { background: rgba(255, 98, 87, 0.26); }
+.toast.advice { background: rgba(255, 154, 61, 0.24); }
 .markline { color: var(--text); font-weight: 600; }
+.marknote { color: var(--muted); font-size: 13px; }
 .paused button { margin-top: 18px; font-size: 15px; padding: 8px 14px; }
 
 /* Manoeuvre steps */
@@ -233,7 +235,24 @@ h1, h2, h3 { margin: 0; font-weight: 650; }
 .map-mark text { font-size: 11px; font-weight: 700; fill: #0a2536; font-family: inherit; }
 .map-mark.next circle { fill: #ff7a1a; stroke: #ffffff; stroke-width: 2; }
 .map-mark.done circle { fill: #6d7b84; }
-.coursemap .caption { margin-top: 6px; color: var(--text); }
+.coursemap .caption { margin-top: 6px; color: var(--text); max-width: 220px; }
+.map-leg line { stroke: #5f8aa3; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.map-leg polygon { fill: #5f8aa3; }
+.map-leg.now line { stroke: #ffffff; stroke-width: 2; stroke-dasharray: none; }
+.map-leg.now polygon { fill: #ffffff; }
+.map-leg.done line { stroke: #3b5566; }
+.map-leg.done polygon { fill: #3b5566; }
+.map-arc polyline { stroke: #8fa9b8; stroke-width: 1.5; }
+.map-arc polygon { fill: #8fa9b8; }
+.map-arc.now polyline { stroke: #ff9a3d; stroke-width: 2.5; }
+.map-arc.now polygon { fill: #ff9a3d; }
+.map-arc.done { display: none; }
+.map-line line { stroke: #cfe1ea; stroke-width: 2; }
+.map-line rect { fill: #cfe1ea; }
+.map-line circle { fill: #ff7a1a; }
+.map-line text { font-size: 11px; font-weight: 700; fill: #cfe1ea; font-family: inherit; }
+.map-line.now line { stroke: #ffffff; stroke-width: 3; }
+.map-line.now text, .map-line.now rect { fill: #ffffff; }
 
 /* Question */
 .quiz { left: 14px; top: 252px; width: 340px; background: rgba(9, 28, 42, 0.94); }

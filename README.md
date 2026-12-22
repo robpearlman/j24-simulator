@@ -13,6 +13,8 @@ You steer with the tiller and handle the mainsheet and both jib sheets. It teach
 
 There is a free sail mode, six courses at three levels of difficulty with quiz questions along the way, and a "Learn the boat" mode with 40 named parts.
 
+Courses are sailed like a race: cross the start line between the committee boat and the pin, leave every mark to port, and cross the finish line. The simulator works out the turn each mark calls for (a tack, a gybe, or neither) and explains why.
+
 ## Run it
 
 ```

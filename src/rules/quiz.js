@@ -54,7 +54,7 @@ const builders = {
     // The boom decides which side the wind counts as being on, even slightly by the lee.
     const current = (boat.tack === 'starboard' ? 1 : -1) * boat.absTwa;
     const advice = turnAdvice(current, windDir, targetBearing);
-    if (advice.upwind) return null;
+    if (advice.upwind || advice.open) return null;
     return {
       prompt: 'To head for the next mark from here, do you tack, gybe, or neither?',
       options: ['Tack', 'Gybe', 'Neither'],
@@ -146,6 +146,21 @@ const builders = {
 export function buildQuestion(kind, ctx, rng = Math.random) {
   const question = builders[kind](ctx, rng);
   return question ? { kind, ...question } : null;
+}
+
+/**
+ * The question asked on the way to a mark: what turn will leaving it to port
+ * call for? target and after are entries of course.targets.
+ */
+export function roundingQuestion(target, after) {
+  const onward = after.type === 'finish' ? 'the finish line' : after.name;
+  return {
+    kind: 'rounding',
+    prompt: `You have to leave the ${target.name} to port and then head for ${onward}. Will that turn be a tack, a gybe, or neither?`,
+    options: ['Tack', 'Gybe', 'Neither'],
+    answer: cap(target.turn.action),
+    reason: target.turn.reason,
+  };
 }
 
 /** Pick a question, favouring kinds answered wrongly before. stats: { wrong: { kind: count }, lastKind }. */

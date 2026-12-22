@@ -36,6 +36,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
       <div>Wind <span class="wind"></span> knots<span class="from"> from <span class="windfrom"></span>°</span></div>
       <div>Heading <span class="heading"></span>°</div>
       <div class="markline"></div>
+      <div class="marknote"></div>
     </div>
     <div class="panel ropes">
       ${ROPES.map((r) => `
@@ -80,6 +81,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
   const paused = $('.paused');
   const toastEl = $('.toast');
   const markLine = $('.markline');
+  const markNote = $('.marknote');
   let toastLeft = 0;
   $('.leave').addEventListener('click', onLeave);
   const ropeEls = Object.fromEntries(ROPES.map((r) => {
@@ -118,7 +120,8 @@ export function createHud(root, { onSheetButton, onLeave }) {
 
   /**
    * view: { labels (show the tack and point of sail), trimMarkers, windDirection
-   * (show where the wind is from), tip, mark, distance }.
+   * (show where the wind is from), tip, target (what is being sailed for),
+   * targetNote (how to pass it), distance }.
    */
   function update(boat, wind, view, dt) {
     const noGo = boat.absTwa < 40;
@@ -141,7 +144,8 @@ export function createHud(root, { onSheetButton, onLeave }) {
     windFrom.parentElement.hidden = !view.windDirection;
     windFrom.textContent = String(Math.round(wind.dir) % 360).padStart(3, '0');
     heading.textContent = String(Math.round(boat.heading) % 360).padStart(3, '0');
-    markLine.textContent = view.mark ? `${view.mark.name}: ${Math.round(view.distance)} m` : '';
+    markLine.textContent = view.target ? `${view.target.name}: ${Math.round(view.distance)} m` : '';
+    markNote.textContent = view.target ? view.targetNote : '';
 
     setRope('main', boat.mainSheet, '', view.trimMarkers ? boat.main.optimalSheet : null, false);
     // The best-trim marker belongs on whichever jib sheet is to leeward.
@@ -167,7 +171,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
     toastEl.textContent = text;
     toastEl.className = `toast ${kind}`;
     toastEl.hidden = false;
-    toastLeft = kind === 'bad' ? 9 : 6;
+    toastLeft = kind === 'bad' ? 9 : kind === 'advice' ? 12 : 6;
   }
 
   function clearToast() {

@@ -35,6 +35,13 @@ describe('turnAdvice (wind from the north)', () => {
     // Heading east, mark to the west-south-west: 90 + 110 = 200 > 180.
     expect(turnAdvice(-90, 0, 250).action).toBe('gybe');
   });
+  it('flags a half-circle turn as open: a tack or a gybe would do', () => {
+    // Heading east on a beam reach, mark dead astern to the west.
+    const advice = turnAdvice(-90, 0, 270);
+    expect(advice.open).toBe(true);
+    expect(advice.reason).toContain('Tacking is the safer choice');
+    expect(turnAdvice(-90, 0, 290).open).toBeUndefined();
+  });
   it('flags a mark inside the no-go zone as upwind', () => {
     const advice = turnAdvice(45, 0, 10);
     expect(advice.action).toBe('neither');

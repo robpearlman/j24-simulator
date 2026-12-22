@@ -2,6 +2,7 @@ import { DEG, wrap360, signedTwa } from './angles.js';
 import { NO_GO_HALF } from './pointsOfSail.js';
 
 const CLOSE_HAULED = 45; // degrees off the wind on each leg of a beat
+const OPEN_MARGIN = 10; // degrees: a turn this close to half a circle is as short either way
 
 /** Bearing from one point to another. Points are { x: metres east, y: metres north }. */
 export function bearingTo(from, to) {
@@ -14,7 +15,8 @@ export function distanceTo(from, to) {
 
 /**
  * Whether getting onto a course for the target means a tack, a gybe or neither.
- * currentTwa is signed: positive = wind over starboard.
+ * currentTwa is signed: positive = wind over starboard. open is true when a
+ * tack and a gybe are about the same size of turn, so either would do.
  */
 export function turnAdvice(currentTwa, windDir, targetBearing) {
   const targetTwa = signedTwa(targetBearing, windDir);
@@ -35,6 +37,15 @@ export function turnAdvice(currentTwa, windDir, targetBearing) {
     };
   }
   const throughTheWind = Math.abs(currentTwa) + Math.abs(targetTwa);
+  if (Math.abs(throughTheWind - 180) < OPEN_MARGIN) {
+    return {
+      action: throughTheWind <= 180 ? 'tack' : 'gybe',
+      open: true,
+      upwind: false,
+      targetTwa,
+      reason: 'The wind has to change sides, and the turn is about the same size either way. Tacking is the safer choice. Gybing is quicker and keeps your speed, but the boom swings across with the wind in it.',
+    };
+  }
   if (throughTheWind <= 180) {
     return {
       action: 'tack',

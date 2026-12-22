@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildQuestion, pickQuestion, QUESTION_KINDS } from '../../src/rules/quiz.js';
+import { buildQuestion, pickQuestion, roundingQuestion, QUESTION_KINDS } from '../../src/rules/quiz.js';
+import { COURSES } from '../../src/data/courses.js';
 
 // Wind from the north throughout. twa > 0 = wind over starboard.
 function boatAt(twa, over = {}) {
@@ -82,6 +83,24 @@ describe('questions answered from the boat state', () => {
       expect(q.options, kind).toContain(q.answer);
       expect(q.reason.length, kind).toBeGreaterThan(10);
     }
+  });
+});
+
+describe('roundingQuestion', () => {
+  it('asks what turn the next mark calls for, from the course plan', () => {
+    const { targets } = COURSES.find((c) => c.id === 'out-and-back');
+    const q = roundingQuestion(targets[1], targets[2]);
+    expect(q.kind).toBe('rounding');
+    expect(q.prompt).toContain('leave the Turning mark to port');
+    expect(q.prompt).toContain('the finish line');
+    expect(q.options).toEqual(['Tack', 'Gybe', 'Neither']);
+    expect(q.answer).toBe('Tack');
+    expect(q.reason).toContain('bow through the wind');
+  });
+  it('does not ask the open-water turn question when either turn would do', () => {
+    // Beam reach heading east (wind from the north over port), target dead astern.
+    const boat = { tack: 'port', absTwa: 90 };
+    expect(buildQuestion('turn', { boat, windDir: 0, targetBearing: 270 })).toBeNull();
   });
 });
 
