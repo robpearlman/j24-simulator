@@ -2,6 +2,8 @@
 
 A 3D sailing simulator that runs in a desktop browser, for learning to sail a J/24.
 
+**Play it: https://robpearlman.github.io/j24-simulator/**
+
 You steer with the tiller and handle the mainsheet and both jib sheets. It teaches:
 
 - the points of sail and which tack you are on
