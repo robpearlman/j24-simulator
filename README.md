@@ -1,6 +1,6 @@
 # J/24 Sailing Simulator
 
-A 3D sailing simulator that runs in a desktop browser, for learning to sail a J/24.
+A 3D sailing simulator that runs in the browser, for learning to sail a J/24. Use the keyboard on a computer, or hold a phone or tablet sideways and use the on-screen tiller and sheets.
 
 **Play it: https://robpearlman.github.io/j24-simulator/**
 

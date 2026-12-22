@@ -16,6 +16,9 @@ import { createHud } from './ui/hud.js';
 import { createWindPanel } from './ui/windPanel.js';
 import { createStepsPanel } from './ui/steps.js';
 import { createCourseMap } from './ui/courseMap.js';
+import { makeMovable } from './ui/panels.js';
+import { inIrons } from './rules/irons.js';
+import { isTouch, createTouchControls } from './ui/touch.js';
 import { createQuizPanel } from './ui/quizPanel.js';
 import { createReview } from './ui/review.js';
 import { createMenu } from './ui/menu.js';
@@ -44,15 +47,26 @@ let screen = 'menu'; // 'menu' | 'sailing' | 'review' | 'learn'
 let paused = false;
 
 // The panels fill the overlay first; everything else is then added to it.
+const touch = isTouch();
 const hud = createHud(hudRoot, {
-  onSheetButton: (name, action) => {
-    if (!locked()) input.sheetButton(session.boat, name, action);
-  },
+  onSheet: (name, action, on) => input.sheet(name, action, on),
   onLeave: () => showMenu(),
+  onResume: () => input.press('Escape'),
 });
 const windPanel = createWindPanel(hudRoot);
 const stepsPanel = createStepsPanel(hudRoot);
 const courseMap = createCourseMap(hudRoot);
+// On a phone the panels have fixed places; only the chart folds away, and it starts folded.
+if (touch) makeMovable(hudRoot.querySelector('.coursemap'), 'chart-touch', 'Chart', { fixed: true, startMin: true });
+else for (const [selector, id, title] of [
+  ['.windpanel', 'wind', 'Wind'],
+  ['.status', 'status', 'Sailing'],
+  ['.numbers', 'numbers', 'Numbers'],
+  ['.help', 'keys', 'Keys'],
+  ['.ropes', 'ropes', 'Sheets'],
+  ['.steps', 'steps', 'Tack and gybe'],
+  ['.coursemap', 'chart', 'Chart'],
+]) makeMovable(hudRoot.querySelector(selector), id, title);
 const quizPanel = createQuizPanel(hudRoot, {
   onAnswer: (option) => {
     const result = session.answer(option);
@@ -84,6 +98,10 @@ const input = createInput({
   },
   onCall: (type) => session.call(type),
 });
+
+const touchControls = touch
+  ? createTouchControls(hudRoot, { input, onToggleDiagram: () => windPanel.toggleDiagram() })
+  : null;
 
 const locked = () => paused || screen !== 'sailing' || Boolean(session.quiz);
 
@@ -126,7 +144,7 @@ function startLearning() {
   courseMap.set(null);
   menu.hide();
   followCamera.reset();
-  followCamera.set({ azimuth: 55, elevation: 14, distance: 17 });
+  followCamera.set({ azimuth: 55, elevation: 14, distance: touch ? 13 : 17 });
   learn.show();
   expose();
 }
@@ -243,13 +261,15 @@ function frame(now) {
       labels,
       trimMarkers: settings.trimMarkers,
       windDirection: !settings.variableWind,
-      tip: nextStep ? `Next: ${nextStep.label}` : null,
+      // Stuck in irons, getting out comes before the next step of the turn.
+      tip: nextStep && !inIrons(boat) ? `Next: ${nextStep.label}` : null,
       target,
       targetNote: session.targetNote(),
       distance: session.distanceToTarget(),
     }, dt);
     windPanel.update(boat, target ? wrap180(bearingTo(boat, target) - boat.heading) : null);
     stepsPanel.update(session, running ? dt : 0);
+    touchControls?.update(boat);
     courseMap.update(session);
   }
 

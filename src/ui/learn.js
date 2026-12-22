@@ -1,3 +1,4 @@
+import { isTouch } from './touch.js';
 import * as THREE from 'three';
 import { PARTS, GROUPS, TACK_MEANINGS } from '../data/parts.js';
 import { pickPartQuestion, recordPartAnswer } from '../rules/partsQuiz.js';
@@ -8,6 +9,7 @@ import { pickPartQuestion, recordPartAnswer } from '../rules/partsQuiz.js';
  * round. stats is saved by the caller: { wrong: { id: count }, asked, right }.
  */
 export function createLearn(root, { anchors, onHighlight, onExit, stats, onStatsChanged }) {
+  const touch = isTouch();
   const el = document.createElement('div');
   el.className = 'learn-layer';
   el.hidden = true;
@@ -15,7 +17,7 @@ export function createLearn(root, { anchors, onHighlight, onExit, stats, onStats
     <div class="spots"></div>
     <div class="panel learn-panel">
       <h2>Learn the boat</h2>
-      <p class="muted">Drag to look around, scroll to zoom.</p>
+      <p class="muted">${touch ? 'Drag to look around, pinch to zoom.' : 'Drag to look around, scroll to zoom.'}</p>
       <div class="learn-row groups">
         ${GROUPS.map((g) => `<button data-group="${g.id}" aria-pressed="true">${g.name}</button>`).join('')}
       </div>
@@ -63,7 +65,7 @@ export function createLearn(root, { anchors, onHighlight, onExit, stats, onStats
     el.querySelectorAll('[data-group]').forEach((b) => b.setAttribute('aria-pressed', String(groupsOn.has(b.dataset.group))));
 
     if (mode === 'explore') {
-      card.innerHTML = selected ? describe(selected) : '<p>Click a dot on the boat to see what that part is called and what it does.</p>';
+      card.innerHTML = selected ? describe(selected) : `<p>${touch ? 'Tap' : 'Click'} a dot on the boat to see what that part is called and what it does.</p>`;
       onHighlight(selected?.objects ?? []);
     } else if (!question) {
       card.innerHTML = '<p>Switch on at least one group to be tested.</p>';

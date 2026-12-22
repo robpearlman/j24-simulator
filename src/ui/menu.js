@@ -1,3 +1,4 @@
+import { isTouch } from './touch.js';
 import { COURSES } from '../data/courses.js';
 import { DIFFICULTY } from '../data/difficulty.js';
 import { formatTime } from './progress.js';
@@ -26,7 +27,7 @@ export function createMenu(root, { onStart, onLearn }) {
         </button>
         <button class="choice learn-choice">
           <strong>Learn the boat</strong>
-          <span>The J/24 sits still. Click any part for its name and what it does, then test yourself.${progress.parts.asked ? ` ${progress.parts.right} of ${progress.parts.asked} test answers right so far.` : ''}</span>
+          <span>The J/24 sits still. ${isTouch() ? 'Tap' : 'Click'} any part for its name and what it does, then test yourself.${progress.parts.asked ? ` ${progress.parts.right} of ${progress.parts.asked} test answers right so far.` : ''}</span>
         </button>
         ${Object.keys(DIFFICULTY).map((level) => `
           <h2>${DIFFICULTY[level].name}</h2>

@@ -63,7 +63,7 @@ describe('session', () => {
     const advice = seen.filter((e) => e.type === 'approach');
     expect(advice).toHaveLength(1);
     expect(advice[0].text).toContain('leave it to port');
-    expect(s.targetNote()).toBe('Cross between the committee boat and the pin');
+    expect(s.targetNote()).toBe('Cross between the boat and the pin');
   });
 
   it('asks about the rounding on the way to a mark at medium', () => {

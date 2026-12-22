@@ -4,17 +4,25 @@ import { pullSheet, toggleWinch } from '../sim/boat.js';
 const RUDDER_RATE = 3; // full travel per second
 const MAIN_RATE = 0.5;
 const JIB_RATE = 0.6;
-const BUTTON_STEP = 0.08;
+
+// On-screen controls press the same keys as the keyboard.
+const SHEET_KEYS = {
+  main: { in: 'KeyW', out: 'KeyS' },
+  port: { in: 'KeyA', out: 'KeyZ', winch: 'KeyQ' },
+  starboard: { in: 'KeyD', out: 'KeyC', winch: 'KeyE' },
+};
 
 const STEERING_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 
 /**
- * Keyboard control of the boat. The arrow keys push the tiller, as on the real
- * boat: tiller to port turns the bow to starboard.
+ * Control of the boat from the keyboard and from on-screen controls, which
+ * feed in through press, hold, sheet and steer. The arrow keys push the tiller,
+ * as on the real boat: tiller to port turns the bow to starboard.
  */
 export function createInput({ onToggleDiagram, onTogglePause, onCall }) {
   const held = new Set();
   const pressed = [];
+  let tiller = null; // an on-screen tiller in hand: -1..1, or null when let go
 
   window.addEventListener('keydown', (e) => {
     if (STEERING_KEYS.includes(e.code)) e.preventDefault();
@@ -44,6 +52,7 @@ export function createInput({ onToggleDiagram, onTogglePause, onCall }) {
     // boat.rudder is +1 for a turn to starboard, which needs the tiller pushed to port (left).
     if (held.has('ArrowLeft')) target += 1;
     if (held.has('ArrowRight')) target -= 1;
+    if (tiller !== null) target = tiller;
     const step = RUDDER_RATE * dt;
     boat.rudder += clamp(target - boat.rudder, -step, step);
 
@@ -55,17 +64,31 @@ export function createInput({ onToggleDiagram, onTogglePause, onCall }) {
     if (held.has('KeyC')) pullSheet(boat.jib.starboard, -JIB_RATE * dt);
   }
 
-  /** On-screen rope buttons. name: 'main' | 'port' | 'starboard'; action: 'in' | 'out' | 'winch'. */
-  function sheetButton(boat, name, action) {
-    if (name === 'main') {
-      const delta = action === 'in' ? BUTTON_STEP : -BUTTON_STEP;
-      boat.mainSheet = clamp(boat.mainSheet + delta, 0, 1);
-      return;
-    }
-    const sheet = boat.jib[name];
-    if (action === 'winch') toggleWinch(sheet);
-    else pullSheet(sheet, action === 'in' ? BUTTON_STEP : -BUTTON_STEP);
+  /** Press a key once from an on-screen control. */
+  function press(code) {
+    pressed.push(code);
   }
 
-  return { apply, handlePresses, sheetButton };
+  /** Hold or let go of a key from an on-screen control. */
+  function hold(code, on) {
+    if (on) held.add(code);
+    else held.delete(code);
+  }
+
+  /**
+   * An on-screen rope button. name: 'main' | 'port' | 'starboard'.
+   * action: 'in' | 'out' (held while on is true) or 'winch' (acts when pressed).
+   */
+  function sheet(name, action, on) {
+    const code = SHEET_KEYS[name][action];
+    if (action !== 'winch') hold(code, on);
+    else if (on) press(code);
+  }
+
+  /** An on-screen tiller: +1 = pushed fully to port, -1 = fully to starboard, null = let go. */
+  function steer(value) {
+    tiller = value === null ? null : clamp(value, -1, 1);
+  }
+
+  return { apply, handlePresses, press, hold, sheet, steer };
 }

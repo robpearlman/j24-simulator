@@ -81,7 +81,7 @@ export function createWindPanel(root) {
         <p><span class="key red"></span>Felt wind: the wind on the moving boat. This is what the masthead indicator and telltales show.</p>
         <p><span class="key yellow"></span>Mainsail and jib at their current angles.</p>
         <p class="d-angle"></p>
-        <p class="muted">Press M to close</p>
+        <p class="muted close-hint">Press M to close</p>
       </div>
     </div>
   `;

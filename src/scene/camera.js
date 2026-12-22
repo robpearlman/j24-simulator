@@ -4,7 +4,7 @@ import { DEG, clamp, wrap180 } from '../rules/angles.js';
 const FOLLOW_TAU = 0.5;
 
 /**
- * A camera that stays behind and above the boat. Drag to look around; scroll to zoom.
+ * A camera that stays behind and above the boat. Drag to look around; scroll or pinch to zoom.
  * The orbit angle is relative to the boat's heading, so it follows the boat through turns.
  */
 export function createFollowCamera(camera, element) {
@@ -16,21 +16,41 @@ export function createFollowCamera(camera, element) {
   let lastX = 0;
   let lastY = 0;
   const look = new THREE.Vector3();
+  const fingers = new Map(); // pointers down on the view, for pinching
+  let pinch = 0;
+
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
 
   element.addEventListener('pointerdown', (e) => {
-    dragging = true;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) pinch = spread();
+    dragging = fingers.size === 1;
     lastX = e.clientX;
     lastY = e.clientY;
     element.setPointerCapture(e.pointerId);
   });
   element.addEventListener('pointermove', (e) => {
+    if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 2) {
+      // Two fingers: pinch to zoom.
+      const now = spread();
+      if (pinch > 0 && now > 0) distance = clamp(distance * (pinch / now), 6, 70);
+      pinch = now;
+      return;
+    }
     if (!dragging) return;
     azimuth -= (e.clientX - lastX) * 0.3;
     elevation = clamp(elevation + (e.clientY - lastY) * 0.2, 4, 85);
     lastX = e.clientX;
     lastY = e.clientY;
   });
-  const stop = () => { dragging = false; };
+  const stop = (e) => {
+    fingers.delete(e.pointerId);
+    dragging = false;
+  };
   element.addEventListener('pointerup', stop);
   element.addEventListener('pointercancel', stop);
   element.addEventListener('wheel', (e) => {

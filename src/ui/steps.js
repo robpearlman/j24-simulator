@@ -1,3 +1,4 @@
+import { withoutKeys } from './touch.js';
 const LINGER = 7; // seconds a finished manoeuvre stays on screen
 
 const TITLES = { tack: 'Tacking', gybe: 'Gybing' };
@@ -12,6 +13,8 @@ export function createStepsPanel(root) {
   const el = document.createElement('div');
   el.className = 'panel steps';
   root.appendChild(el);
+  // On a phone the steps show as a row of dots; a tap opens the full list.
+  el.addEventListener('click', () => el.classList.toggle('open'));
   let shown = '';
   let finishedFor = 0;
   let lastManoeuvre = null;
@@ -54,7 +57,7 @@ export function createStepsPanel(root) {
       body = `<ol>${m.steps.map((s) => {
         const state = s.done ? 'done' : s.missed ? 'missed' : (mode === 'guided' && s === next) ? 'next' : '';
         const tick = s.done ? '✓' : s.missed ? '✕' : '';
-        return `<li class="${state}"><span class="tick">${tick}</span><span>${s.label}</span></li>`;
+        return `<li class="${state}"><span class="tick">${tick}</span><span>${withoutKeys(s.label)}</span></li>`;
       }).join('')}</ol>`;
     }
     let outcome = '';

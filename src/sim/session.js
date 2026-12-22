@@ -96,7 +96,7 @@ export function createSession({ course = null, settings, rng = Math.random, quiz
   function targetNote() {
     const t = target();
     if (!t) return null;
-    if (t.type !== 'mark') return 'Cross between the committee boat and the pin';
+    if (t.type !== 'mark') return 'Cross between the boat and the pin';
     return settings.roundingAdvice === 'shown' ? `Leave to port, and ${t.turn.summary}` : 'Leave to port';
   }
 

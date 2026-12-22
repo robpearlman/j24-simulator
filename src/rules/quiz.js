@@ -153,7 +153,7 @@ export function buildQuestion(kind, ctx, rng = Math.random) {
  * call for? target and after are entries of course.targets.
  */
 export function roundingQuestion(target, after) {
-  const onward = after.type === 'finish' ? 'the finish line' : after.name;
+  const onward = after.type === 'finish' ? 'the finish line' : `the ${after.name}`;
   return {
     kind: 'rounding',
     prompt: `You have to leave the ${target.name} to port and then head for ${onward}. Will that turn be a tack, a gybe, or neither?`,

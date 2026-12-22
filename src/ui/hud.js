@@ -1,3 +1,5 @@
+import { withoutKeys } from './touch.js';
+import { ironsAdvice } from '../rules/irons.js';
 const ROPES = [
   { name: 'port', label: 'Port jib sheet', keys: { winch: 'Q', in: 'A', out: 'Z' } },
   { name: 'main', label: 'Mainsheet', keys: { in: 'W', out: 'S' } },
@@ -6,12 +8,9 @@ const ROPES = [
 
 /** A one-line coaching hint for free sailing, worked out from the boat's state. */
 export function trimTip(boat) {
-  if (boat.absTwa < 40) {
-    return boat.speed < 0.5
-      ? 'In irons. Pull in the jib sheet on the side the wind is coming from to back the jib and push the bow round.'
-      : 'Pointing too close to the wind. Bear away until the sails fill.';
-  }
-  if (boat.jibSail.backed) return 'The jib is backed. Release the windward sheet and pull in the leeward one.';
+  const irons = ironsAdvice(boat);
+  if (irons) return irons;
+  if (boat.absTwa < 40) return 'Pointing too close to the wind. Bear away until the sails fill.';
   if (boat.main.luff > 0.3) return 'The mainsail is luffing. Pull in the mainsheet (W) or bear away.';
   if (boat.jibSail.luff > 0.3) return `The jib is luffing. Pull in the ${boat.jibSail.side} jib sheet or bear away.`;
   if (boat.mainSheet > boat.main.optimalSheet + 0.12) return 'The mainsail is too tight. Ease the mainsheet (S).';
@@ -23,7 +22,7 @@ export function trimTip(boat) {
   return 'Close, but not quite. Adjust the sheets toward the markers.';
 }
 
-export function createHud(root, { onSheetButton, onLeave }) {
+export function createHud(root, { onSheet, onLeave, onResume }) {
   root.innerHTML = `
     <div class="panel status">
       <div class="tack"></div>
@@ -34,7 +33,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
     <div class="panel numbers">
       <div><span class="big speed"></span> knots</div>
       <div>Wind <span class="wind"></span> knots<span class="from"> from <span class="windfrom"></span>°</span></div>
-      <div>Heading <span class="heading"></span>°</div>
+      <div class="heading-line">Heading <span class="heading"></span>°</div>
       <div class="markline"></div>
       <div class="marknote"></div>
     </div>
@@ -47,7 +46,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
           </div>
           <div class="bar"><div class="fill"></div><div class="marker"></div></div>
           <div class="rope-buttons">
-            ${r.keys.winch ? `<button data-action="winch">Winch on/off <kbd>${r.keys.winch}</kbd></button>` : ''}
+            ${r.keys.winch ? `<button data-action="winch">Winch<span class="more"> on/off</span> <kbd>${r.keys.winch}</kbd></button>` : ''}
             <button data-action="in">Pull in <kbd>${r.keys.in}</kbd></button>
             <button data-action="out">Ease <kbd>${r.keys.out}</kbd></button>
           </div>
@@ -67,7 +66,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
         <div>Drag to look around, scroll to zoom</div>
       </div>
     </div>
-    <div class="paused" hidden><div>Paused<br><span>Press Esc to carry on</span><br><button class="leave">Stop and go back to the start screen</button></div></div>
+    <div class="paused" hidden><div>Paused<br><span class="resume-hint">Press Esc or click here to carry on</span><br><button class="leave">Stop and go back to the start screen</button></div></div>
   `;
 
   const $ = (selector) => root.querySelector(selector);
@@ -94,11 +93,30 @@ export function createHud(root, { onSheetButton, onLeave }) {
     }];
   }));
 
+  // Pull in and Ease act for as long as they are held; the winch button acts once.
   root.querySelectorAll('.rope button').forEach((button) => {
-    button.addEventListener('click', () => {
-      onSheetButton(button.closest('.rope').dataset.rope, button.dataset.action);
-      button.blur();
+    const name = button.closest('.rope').dataset.rope;
+    const { action } = button.dataset;
+    const set = (on) => {
+      button.classList.toggle('held', on && action !== 'winch');
+      onSheet(name, action, on);
+    };
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      try {
+        button.setPointerCapture(event.pointerId);
+      } catch {
+        // No capture for this pointer; letting go over the button still ends the pull.
+      }
+      set(true);
     });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, () => set(false));
+    }
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+  });
+  root.querySelector('.paused').addEventListener('click', (event) => {
+    if (!event.target.closest('button')) onResume();
   });
   $('.help-toggle').addEventListener('click', (e) => {
     $('.help').classList.toggle('closed');
@@ -110,6 +128,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
     r.fill.style.width = `${Math.round(value * 100)}%`;
     r.state.textContent = stateText;
     r.el.classList.toggle('off', dimmed);
+    r.el.classList.toggle('on-winch', stateText === 'On winch');
     if (optimal === null) {
       r.marker.hidden = true;
     } else {
@@ -131,7 +150,7 @@ export function createHud(root, { onSheetButton, onLeave }) {
     tack.className = `tack ${boat.tack}`;
     point.textContent = boat.pointOfSail;
     point.classList.toggle('nogo', noGo);
-    tip.textContent = view.tip ?? trimTip(boat);
+    tip.textContent = withoutKeys(view.tip ?? trimTip(boat));
     tip.classList.toggle('step', Boolean(view.tip));
 
     if (toastLeft > 0) {
